@@ -10,14 +10,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
 
     <style>
-        /* ════════════════════════════════════════════
-           CATATAN PENGEMBANG — HARDCODED URL
-           ════════════════════════════════════════════
-           Ganti nilai WEB_APP_URL di dalam <script>
-           di bawah ini dengan URL Google Apps Script
-           (Web App) milik Anda. Cukup sekali, selesai.
-           ════════════════════════════════════════════ */
-
         :root {
             --brand:   #4f46e5;
             --brand2:  #7c3aed;
@@ -41,24 +33,20 @@
         }
         .modal-open { overflow: hidden; }
 
-        /* ── Scrollbar tipis ── */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; }
 
-        /* ── Status dot ── */
         .dot { display:inline-block; width:8px; height:8px; border-radius:50%; }
         @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
         .badge-pulse { animation: blink 1.4s ease infinite; }
 
-        /* ── Row animation ── */
         #siswaTableBody tr { animation: fadeRow .22s ease both; }
         @keyframes fadeRow {
             from { opacity:0; transform:translateY(5px); }
             to   { opacity:1; transform:translateY(0); }
         }
 
-        /* ── Form fields ── */
         .field-label {
             display:block; font-size:.65rem; font-weight:700;
             text-transform:uppercase; letter-spacing:.05em;
@@ -74,7 +62,6 @@
         .field-input:focus { border-color: var(--brand); box-shadow:0 0 0 3px #6366f133; }
         .field-edit:focus  { border-color: #10b981;      box-shadow:0 0 0 3px #10b98133; }
 
-        /* ── Mobile card table ── */
         @media (max-width: 767px) {
             .desktop-table { display: none !important; }
             .mobile-cards  { display: block !important; }
@@ -85,7 +72,6 @@
         }
         .mobile-cards { display: none; }
 
-        /* ── Siswa card ── */
         .siswa-card {
             background: white; border-radius: 1rem; padding: 1rem;
             border: 1px solid var(--border);
@@ -94,24 +80,60 @@
         }
         .siswa-card:active { box-shadow: 0 0 0 2px var(--brand); }
 
-        /* ── Navbar height for mobile sticky ── */
         .safe-top { padding-top: env(safe-area-inset-top, 0px); }
 
-        /* ── Tap-friendly buttons ── */
         .btn-action {
             min-width: 40px; min-height: 40px;
             display:inline-flex; align-items:center; justify-content:center;
             border-radius: .75rem; transition: background .15s;
         }
 
-        /* ── Modal scroll fix mobile ── */
         .modal-inner {
             max-height: 92dvh;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
         }
 
-        /* ── Floating FAB (mobile add button) ── */
+        /* ── Tombol Kembali (FAB) ── */
+        #fabBack {
+            position: fixed;
+            /* Naik sedikit agar tidak menimpa fabAdd di mobile */
+            bottom: 5.5rem;
+            right: 1.5rem;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #1e293b;
+            color: #e2e8f0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 10px 18px;
+            border-radius: 40px;
+            text-decoration: none;
+            border: 1px solid rgba(255,255,255,.1);
+            box-shadow: 0 6px 24px rgba(0,0,0,.25);
+            transition: transform .18s, background .18s, box-shadow .18s;
+            white-space: nowrap;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #fabBack:hover {
+            transform: translateY(-2px);
+            background: #0f172a;
+            box-shadow: 0 10px 32px rgba(0,0,0,.35);
+        }
+        #fabBack:active { transform: scale(.95); }
+        /* Di desktop: posisi normal di kanan bawah (tidak ada fabAdd) */
+        @media (min-width: 768px) {
+            #fabBack {
+                bottom: 1.5rem;
+                right: 1.5rem;
+                font-size: 13px;
+                padding: 11px 20px;
+            }
+        }
+
         #fabAdd {
             position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 40;
             width: 56px; height: 56px; border-radius: 50%;
@@ -124,7 +146,6 @@
         #fabAdd:active { transform: scale(.93); background: var(--brand2); }
         @media (min-width: 768px) { #fabAdd { display: none; } }
 
-        /* ── Gradient header ── */
         .modal-header-add  { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
         .modal-header-edit { background: linear-gradient(135deg, #059669, #0d9488); }
     </style>
@@ -145,8 +166,8 @@
                     <p class="text-[10px] text-slate-400 font-bold tracking-widest uppercase leading-none mt-0.5">Panel Wali Kelas</p>
                 </div>
             </div>
-            <!-- Status + Refresh -->
-            <div class="flex items-center gap-2 sm:gap-4">
+            <!-- Status + Refresh + Tombol Kembali (navbar, desktop only) -->
+            <div class="flex items-center gap-2 sm:gap-3">
                 <div class="flex flex-col items-end min-w-0">
                     <span id="syncBadge" class="text-xs font-semibold flex items-center gap-1 text-amber-600 whitespace-nowrap">
                         <span class="dot bg-amber-400 badge-pulse"></span>
@@ -160,13 +181,20 @@
                     <i class="fa-solid fa-arrows-rotate" id="refreshIcon"></i>
                     <span class="hidden sm:inline">Refresh</span>
                 </button>
+                <!-- Tombol Kembali di navbar (tampil di md ke atas) -->
+                <a href="https://alex-bahy.github.io/Portal-Kelas-XTJKT2-2026/"
+                   target="_blank" rel="noopener"
+                   class="hidden md:flex items-center gap-2 text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-xl transition-all min-h-[36px]">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                    <span>Portal Kelas</span>
+                </a>
             </div>
         </div>
     </div>
 </nav>
 
 <!-- ════════════════════════ MAIN ════════════════════════ -->
-<main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-28 md:pb-10">
+<main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-36 md:pb-10">
 
     <!-- STAT CARDS -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
@@ -210,7 +238,6 @@
 
     <!-- TOOLBAR -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-        <!-- Buttons (hidden on mobile — FAB digunakan) -->
         <div class="hidden md:flex flex-wrap items-center gap-2">
             <button onclick="openModal('addModal')"
                     class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm shadow-sm transition-all flex items-center gap-2">
@@ -225,7 +252,6 @@
                 <input type="file" id="csvFileInput" accept=".csv" class="hidden" onchange="handleCSVUpload(event)">
             </label>
         </div>
-        <!-- Search -->
         <div class="relative w-full sm:w-80 md:ml-auto">
             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                 <i class="fa-solid fa-magnifying-glass text-sm"></i>
@@ -277,7 +303,7 @@
         </div>
     </div>
 
-    <!-- Mobile toolbar bottom (CSV dll) -->
+    <!-- Mobile toolbar bottom -->
     <div class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 px-4 py-3 flex items-center gap-2 z-30" style="padding-bottom: max(12px, env(safe-area-inset-bottom));">
         <button onclick="downloadCSVTemplate()"
                 class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all">
@@ -294,10 +320,19 @@
     </div>
 </main>
 
-<!-- Floating Action Button (mobile) -->
+<!-- FAB Tambah Siswa (mobile) -->
 <button id="fabAdd" onclick="openModal('addModal')" title="Tambah Siswa">
     <i class="fa-solid fa-plus"></i>
 </button>
+
+<!-- FAB Kembali ke Portal Kelas -->
+<a id="fabBack"
+   href="https://alex-bahy.github.io/Portal-Kelas-XTJKT2-2026/"
+   target="_blank" rel="noopener"
+   aria-label="Kembali ke Portal Kelas XTJKT2">
+    <i class="fa-solid fa-chevron-left" style="font-size:11px;"></i>
+    Portal Kelas
+</a>
 
 <!-- ════════════════ MODAL TAMBAH ════════════════ -->
 <div id="addModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
@@ -439,26 +474,11 @@
     </div>
 </div>
 
-<!-- ════════════════════════════════════════════════════════
-     SCRIPT UTAMA
-     ════════════════════════════════════════════════════════ -->
 <script>
-// ╔══════════════════════════════════════════════════════╗
-// ║  ▶▶▶  PASTE URL GOOGLE APPS SCRIPT DI SINI  ◀◀◀    ║
-// ╚══════════════════════════════════════════════════════╝
 const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzej2icgl4AZvuTtnGsrn_uoTWUpCtvmQWAf97fC7WJ19Z5gunXQ-2Xfi-RJ5m-WzoIzQ/exec";
-//
-// Cara mendapatkan URL:
-//  1. Buka Google Apps Script (script.google.com)
-//  2. Klik Deploy → New Deployment → Web App
-//  3. "Execute as": Me
-//     "Who has access": Anyone
-//  4. Klik Deploy, salin URL, tempel di atas.
-// ══════════════════════════════════════════════════════════
 
 let allSiswaData = [];
 
-// ── Init ──────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
     if (!WEB_APP_URL || WEB_APP_URL.includes("GANTI_DENGAN")) {
         showEmptyState("⚠️ URL Google Apps Script belum diisi. Buka file HTML ini dan isi WEB_APP_URL di bagian script.");
@@ -468,11 +488,9 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchSiswaData();
 });
 
-// ── Modal helpers ──────────────────────────────────────
 function openModal(id) {
     document.getElementById(id).classList.replace('hidden','flex');
     document.body.classList.add('modal-open');
-    // Scroll modal ke atas saat dibuka (mobile)
     setTimeout(() => {
         const inner = document.querySelector(`#${id} .modal-inner`);
         if (inner) inner.scrollTop = 0;
@@ -482,14 +500,12 @@ function closeModal(id) {
     document.getElementById(id).classList.replace('flex','hidden');
     document.body.classList.remove('modal-open');
 }
-// Tutup modal saat tap backdrop
 ['addModal','editModal'].forEach(id => {
     document.getElementById(id).addEventListener('click', function(e) {
         if (e.target === this) closeModal(id);
     });
 });
 
-// ── Status badge ──────────────────────────────────────
 function setStatus(state, label) {
     const badge = document.getElementById('syncBadge');
     const map = { connected:'emerald', disconnected:'rose', loading:'amber' };
@@ -498,7 +514,6 @@ function setStatus(state, label) {
     badge.innerHTML = `<span class="dot bg-${c}-400 ${state==='loading'?'badge-pulse':''}"></span><span class="hidden xs:inline">${label}</span><span class="xs:hidden">${state==='connected'?'✓':'…'}</span>`;
 }
 
-// ── Fetch data ─────────────────────────────────────────
 async function fetchSiswaData() {
     const icon  = document.getElementById('refreshIcon');
     const iconM = document.getElementById('refreshIconMobile');
@@ -512,9 +527,9 @@ async function fetchSiswaData() {
         const result = await res.json();
 
         if (result.status === "success") {
-       allSiswaData = (result.data || []).sort((a,b) =>
-    (a.nama||'').localeCompare(b.nama||'','id',{sensitivity:'base'})
-);
+            allSiswaData = (result.data || []).sort((a,b) =>
+                (a.nama||'').localeCompare(b.nama||'','id',{sensitivity:'base'})
+            );
             renderTable(allSiswaData);
             renderCards(allSiswaData);
             updateMetrics(allSiswaData);
@@ -537,7 +552,6 @@ async function fetchSiswaData() {
     }
 }
 
-// ── Loading & empty states ─────────────────────────────
 function showLoadingState() {
     document.getElementById('siswaTableBody').innerHTML = `
         <tr><td colspan="10" class="px-4 py-14 text-center text-slate-400">
@@ -565,7 +579,6 @@ function showEmptyState(msg) {
     document.getElementById('tableFooter').textContent = "";
 }
 
-// ── Render Desktop Table ───────────────────────────────
 function renderTable(data) {
     const tbody = document.getElementById('siswaTableBody');
     tbody.innerHTML = '';
@@ -614,7 +627,6 @@ function renderTable(data) {
     document.getElementById('tableFooter').textContent = `Menampilkan ${data.length} dari ${allSiswaData.length} siswa`;
 }
 
-// ── Render Mobile Cards ────────────────────────────────
 function renderCards(data) {
     const container = document.getElementById('mobileCardContainer');
     container.innerHTML = '';
@@ -671,7 +683,6 @@ function renderCards(data) {
     });
 }
 
-// ── Metrics ───────────────────────────────────────────
 function updateMetrics(data) {
     document.getElementById('statTotal').textContent     = data.length;
     document.getElementById('statLaki').textContent      = data.filter(s=>s.jk==='L').length;
@@ -682,7 +693,6 @@ function updateMetrics(data) {
         `Islam: ${cnt('islam')}<br>Kristen: ${cnt('kristen')}<br>Katolik: ${cnt('katolik')}<br>Lainnya: ${lain}`;
 }
 
-// ── Search ────────────────────────────────────────────
 function filterTable() {
     const q = document.getElementById('searchInput').value.toLowerCase().trim();
     const filtered = !q ? allSiswaData : allSiswaData.filter(s =>
@@ -695,7 +705,6 @@ function filterTable() {
     renderCards(filtered);
 }
 
-// ── Edit trigger ──────────────────────────────────────
 function pemicuEdit(nisn) {
     const s = allSiswaData.find(x => x.nisn === String(nisn));
     if (!s) return;
@@ -711,7 +720,6 @@ function pemicuEdit(nisn) {
     openModal('editModal');
 }
 
-// ── Submit Edit ───────────────────────────────────────
 async function submitEditSiswa(e) {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -729,7 +737,6 @@ async function submitEditSiswa(e) {
     } catch { Swal.fire('Error','Gagal menghubungi server Google.','error'); }
 }
 
-// ── Submit Add ────────────────────────────────────────
 async function submitAddSiswa(e) {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -748,7 +755,6 @@ async function submitAddSiswa(e) {
     } catch { Swal.fire('Error','Gagal menghubungi server Google.','error'); }
 }
 
-// ── Delete ────────────────────────────────────────────
 async function deleteSiswa(nisn, nama) {
     const conf = await Swal.fire({
         title:'Hapus Siswa?',
@@ -774,7 +780,6 @@ async function deleteSiswa(nisn, nama) {
     } catch { Swal.fire('Error','Gagal menghubungi server Google.','error'); }
 }
 
-// ── CSV Template ──────────────────────────────────────
 function downloadCSVTemplate() {
     const headers = ['nama','nis','nisn','jk','tempat_lahir','tanggal_lahir','nik','agama'];
     const sample  = ['Andi Pratama','5501','102938475','L','Ambon','2010-01-15','3101010101100001','Islam'];
@@ -782,7 +787,6 @@ function downloadCSVTemplate() {
     dlFile("data:text/csv;charset=utf-8,"+encodeURIComponent(csv), "template_siswa.csv");
 }
 
-// ── CSV Upload ────────────────────────────────────────
 function handleCSVUpload(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -829,7 +833,6 @@ function handleCSVUpload(event) {
     reader.readAsText(file);
 }
 
-// ── Helpers ───────────────────────────────────────────
 function buildDataObj(fd) {
     return {
         nama:         (fd.get('nama')         ||'').trim(),
